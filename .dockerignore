@@ -1,0 +1,7 @@
+.git
+.github
+tests
+mlruns
+mlartifacts
+*.db
+__pycache__
