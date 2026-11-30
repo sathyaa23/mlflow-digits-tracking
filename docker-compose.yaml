@@ -1,0 +1,34 @@
+# mlflow runs the tracking server and UI on port 5000.
+# trainer waits for the server, runs the experiment, registers the best model,
+# loads it back from the registry and then exits. The server keeps running so
+# the results can be explored in the browser.
+services:
+  mlflow:
+    build: .
+    image: mlflow-digits:v1
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  trainer:
+    image: mlflow-digits:v1
+    pull_policy: never
+    command: sh -c "python -m src.experiment && python -m src.predict"
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    depends_on:
+      mlflow:
+        condition: service_healthy
+
+volumes:
+  mlflow_data:
